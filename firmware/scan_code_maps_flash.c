@@ -126,14 +126,14 @@ const char st_make_code_map[] PROGMEM = {
     108, // Keypad 6/Right
     104, // Keypad 8/Up
     1, // Escape
-    -1, // NumLock
+    120, // NumLock
     98, // F11
     78, // Keypad +
     111, // Keypad 3/PgDn
     74, // Keypad -
     102, // Keypad *
     105, // Keypad 9/PgUp
-    -1, // ScrollLock
+    119, // ScrollLock
     0, //
     0, //
     0, //
@@ -173,7 +173,7 @@ const char st_extended_make_code_map[] PROGMEM = {
     0, //
     0, //
     0, //
-    -1, // Left GUI (Windows)
+    115, // Left GUI (Windows)
     0, //
     0, //
     0, //
@@ -181,7 +181,7 @@ const char st_extended_make_code_map[] PROGMEM = {
     0, //
     0, //
     0, //
-    -1, // Right GUI (Windows)
+    115, // Right GUI (Windows)
     0, //
     0, //
     0, //
