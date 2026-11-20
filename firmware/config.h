@@ -21,4 +21,6 @@
 
 #define DEBUG 0
 
+#include "debug.h"
+
 #endif

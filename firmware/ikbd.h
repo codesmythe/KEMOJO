@@ -120,17 +120,21 @@ extern void IKBD_RunKeyboardCommand(uint8_t aciabyte);
 
 extern void IKBD_SendAutoKeyboardCommands(void);
 
-#define ATARIJOY_BITMASK_UP    0x01
-#define ATARIJOY_BITMASK_DOWN  0x02
-#define ATARIJOY_BITMASK_LEFT  0x04
-#define ATARIJOY_BITMASK_RIGHT 0x08
-#define ATARIJOY_BITMASK_FIRE  0x80
+#define ATARIJOY_BITMASK_UP     0x01
+#define ATARIJOY_BITMASK_DOWN   0x02
+#define ATARIJOY_BITMASK_LEFT   0x04
+#define ATARIJOY_BITMASK_RIGHT  0x08
+#define ATARIJOY_BITMASK_FIREB  0x80
+#define ATARIJOY_BITMASK_FIREC  0x40
+#define ATARIJOY_BITMASK_FIREA  0x20
+#define ATARIJOY_BITMASK_SELECT 0x10
 
 #define GPIO_MASK_UP    0x20
 #define GPIO_MASK_DOWN  0x08
 #define GPIO_MASK_LEFT  0x02
 #define GPIO_MASK_RIGHT 0x01
 #define GPIO_MASK_FIRE  0x10
+#define GPIO_MASK_FIRE2 0x04
 
 
 /*-----------------------------------------------------------------------*/

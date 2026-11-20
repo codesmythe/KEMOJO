@@ -4,6 +4,7 @@
 
 #include "ps2.h"
 #include "Arduino.h"
+#include "config.h"
 
 void ps2_pull_low(const int pin)
 {
@@ -13,7 +14,12 @@ void ps2_pull_low(const int pin)
 
 void ps2_pull_high(const int pin)
 {
-    pinMode(pin, INPUT);
+    pinMode(pin, INPUT_PULLUP);
+}
+
+void ps2_set_high(const int pin)
+{
+    pinMode(pin, OUTPUT);
     digitalWrite(pin, HIGH);
 }
 
@@ -37,7 +43,7 @@ static int wait_for_pin_low_with_timeout(const int pin, const unsigned long time
     return timed_out;
 }
 
-static void wait_for_pin_high(const int pin)
+void wait_for_pin_high(const int pin)
 {
     // Just spin while the pin is low
     while (!digitalRead(pin))
@@ -80,6 +86,9 @@ static int ps2_read_bit(const int clk_pin, const int data_pin)
 {
     wait_for_pin_low(clk_pin);
     const int bit = digitalRead(data_pin);
+#if DEBUG
+    pulse_pin(PS2_TEST_PIN);
+#endif
     wait_for_pin_high(clk_pin);
     return bit;
 }
@@ -107,19 +116,20 @@ void ps2_write_byte(int clk_pin, int data_pin, uint8_t data)
 {
     char i;
     char parity = 1;
-    ps2_pull_high(data_pin);
-    ps2_pull_high(clk_pin);
+    ps2_set_high(data_pin);
+    ps2_set_high(clk_pin);
     delayMicroseconds(300);
     ps2_pull_low(clk_pin);
     delayMicroseconds(300);
     ps2_pull_low(data_pin);
     delayMicroseconds(10);
-    ps2_pull_high(clk_pin);             // start bit
+    ps2_set_high(clk_pin);             // start bit
+    pinMode(clk_pin, INPUT);
     wait_for_pin_low(clk_pin);       // wait for mouse to take control of clock
     // clock is low, and we are clear to send data
     for (i = 0; i < 8; i++) {
         if (data & 0x01) {
-            ps2_pull_high(data_pin);
+            ps2_set_high(data_pin);
         } else {
             ps2_pull_low(data_pin);
         }
@@ -130,18 +140,34 @@ void ps2_write_byte(int clk_pin, int data_pin, uint8_t data)
     }
     // parity
     if (parity) {
-        ps2_pull_high(data_pin);
+        ps2_set_high(data_pin);
     } else {
         ps2_pull_low(data_pin);
     }
     wait_for_pin_high(clk_pin);
     wait_for_pin_low(clk_pin);
-    ps2_pull_high(data_pin);
+    ps2_pull_high(data_pin); // Keyboard with drive DATA for ACK
     delayMicroseconds(50);
     wait_for_pin_low(clk_pin);
     wait_for_either_pin_high(clk_pin, data_pin); // wait for mouse to switch modes
-    ps2_pull_low(clk_pin);                       // put a hold on the incoming data
+    //ps2_pull_low(clk_pin);
+    pinMode(clk_pin, INPUT_PULLUP);
 }
+
+#if DEBUG
+void ps2_write_debug_byte(int clk_pin, int data_pin, uint8_t data)
+{
+    digitalWrite(PS2_TEST_CS_PIN, LOW);
+    digitalWrite(clk_pin, LOW);
+    for (int i = 0; i < 8; i++) {
+        digitalWrite(data_pin, data & 0x80 ? HIGH : LOW);
+        digitalWrite(clk_pin, HIGH);
+        data <<= 1;
+        digitalWrite(clk_pin, LOW);
+    }
+    digitalWrite(PS2_TEST_CS_PIN, HIGH);
+}
+#endif
 
 int ps2_write_byte_with_timeout(const int clk_pin, const int data_pin, uint8_t data, const unsigned long timeout)
 {

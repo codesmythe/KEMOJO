@@ -2,4 +2,5 @@
   (version 7)
   (lib (name "ATMEGA328P")(type "KiCad")(uri "${KIPRJMOD}/ATMEGA328P.kicad_sym")(options "")(descr ""))
   (lib (name "PC16550D")(type "KiCad")(uri "${KIPRJMOD}/PC16550D.kicad_sym")(options "")(descr ""))
+  (lib (name "TL16C2552")(type "KiCad")(uri "${KIPRJMOD}/TL16C2552.kicad_sym")(options "")(descr ""))
 )

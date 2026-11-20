@@ -20,15 +20,14 @@ KEYBOARD_PROCESSOR KeyboardProcessor;
 
 #include "scan_code_maps_flash.c"
 
-PROGMEM constexpr char key_press_msg[] = "    Key pressed: ";
-PROGMEM constexpr char key_release_msg[] = "    Key released: ";
-PROGMEM constexpr char scan_code_msg[] = "Scan code: 0x";
-PROGMEM constexpr char st_scan_code_msg[] = "    Atari ST Scan Code: 0x";
-
 void setup()
 {
   // Configure the debug LED pin as output
   pinMode(PIN7, OUTPUT);
+  // Configure the Joystick0 multiplexer bit as an output
+  pinMode(PIN6, OUTPUT);
+  digitalWrite(PIN7, 1);
+
   Serial.begin(SERIAL_BAUD_RATE);
 
   // Set up the joystick ports by setting bits 5:0 of ports B and C to inputs.
@@ -37,6 +36,10 @@ void setup()
   // And pull them up.
   PORTB = PORTB | 0x3F;
   PORTC = PORTC | 0x3F;
+
+#if DEBUG
+  setup_debug();
+#endif
 
 #if KEYBOARD_ENA
     PS2Keyboard::begin(PS2_KEYBOARD_CLK_PIN, PS2_KEYBOARD_DATA_PIN);
@@ -63,7 +66,11 @@ void check_ikbd_output_buffer()
     const unsigned char ch = Keyboard.Buffer[ Keyboard.BufferHead++ ];
     Keyboard.BufferHead &= KEYBOARD_BUFFER_MASK;
     Keyboard.NbBytesInOutputBuffer--;
+#if DEBUG
+    (void) ch;
+#else
     send_byte(ch);
+#endif
   }
 }
 
@@ -74,42 +81,6 @@ void check_ikbd_output_buffer()
 #define MIDDLE_BUTTON (1 << 2)
 #define RIGHT_BUTTON (1 << 1)
 #define LEFT_BUTTON (1 << 0)
-
-#if DEBUG
-
-static void print_hex_byte(uint8_t value) {
-  uint8_t upper = (value >> 4) & 0xF, lower = value & 0xF;
-  Serial.write(upper < 10 ? upper + '0' : upper + 'A' - 10);
-  Serial.write(lower < 10 ? lower + '0' : lower + 'A' - 10);
-}
-
-static void show_scan_code(uint8_t code)
-{
-  Serial.print(reinterpret_cast<const __FlashStringHelper *>(scan_code_msg));
-  print_hex_byte(code);
-  Serial.println("");
-}
-
-static void show_st_scan_code(uint8_t code)
-{
-  Serial.print(reinterpret_cast<const __FlashStringHelper *>(st_scan_code_msg));
-  print_hex_byte(code);
-  Serial.println("");
-}
-
-static void show_key(uint8_t code, uint8_t extended, uint8_t brk)
-{
-  char key[20];
-  if (extended) strcpy_P(key, reinterpret_cast<const char *>(pgm_read_word(&extended_ps2_make_code_map_flash[code])));
-  else strcpy_P(key, reinterpret_cast<const char *>(pgm_read_word(&ps2_make_code_map_flash[code])));
-  if (brk) Serial.print(reinterpret_cast<const __FlashStringHelper *>(key_release_msg));
-  else Serial.print(reinterpret_cast<const __FlashStringHelper *>(key_press_msg));
-
-  Serial.print(key);
-  Serial.print("   --->   ");
-}
-
-#endif
 
 extern "C" {
   uint8_t Joy_GetStickData(const int nStJoyId)
@@ -124,7 +95,16 @@ extern "C" {
     if (!(gpio_value & GPIO_MASK_DOWN))  result |= ATARIJOY_BITMASK_DOWN;
     if (!(gpio_value & GPIO_MASK_LEFT))  result |= ATARIJOY_BITMASK_LEFT;
     if (!(gpio_value & GPIO_MASK_RIGHT)) result |= ATARIJOY_BITMASK_RIGHT;
-    if (!(gpio_value & GPIO_MASK_FIRE))  result |= ATARIJOY_BITMASK_FIRE;
+    if (!(gpio_value & GPIO_MASK_FIRE))  result |= ATARIJOY_BITMASK_FIREB;
+    if (!(gpio_value & GPIO_MASK_FIRE2)) result |= ATARIJOY_BITMASK_FIREC;
+
+    if (nStJoyId == 0) {
+      digitalWrite(PIN6, 0); /* Toggle the multiplexer line */
+      gpio_value = PINB & 0x3F;
+      if (!(gpio_value & GPIO_MASK_FIRE))  result |= ATARIJOY_BITMASK_FIREA;
+      if (!(gpio_value & GPIO_MASK_FIRE2)) result |= ATARIJOY_BITMASK_SELECT;
+      digitalWrite(PIN6, 1); /* Toggle the multiplexer line */
+    }
 
     return result;
   }
@@ -132,13 +112,29 @@ extern "C" {
 
 #if KEYBOARD_ENA
 
+static void eat_bytes(int count)
+{
+  bool avail = false, buffer_overflow = false;
+  while (count) {
+    do {
+      PS2Keyboard::read(&avail, &buffer_overflow);
+    } while (!avail);
+    count--;
+  }
+}
 
 void poll_keyboard()
 {
   bool avail = false, buffer_overflow = false, leave_led_on = false;
-  static bool brk = false, extended = false, caps_lock_led = false;
+  static bool brk = false, extended = false;
+  static uint8_t led_state = 0;
   const uint8_t code = PS2Keyboard::read(&avail, &buffer_overflow);
-  if (buffer_overflow) leave_led_on = true;
+  if (buffer_overflow) {
+    leave_led_on = true;
+#ifdef DEBUG
+    Serial.print("Warning: buffer overflow.\n");
+#endif
+  }
   if (avail) {
 #if DEBUG
     show_scan_code(code);
@@ -146,25 +142,25 @@ void poll_keyboard()
     turn_LED_on();
     if (code == 0xF0) brk = true;
     else if (code == 0xE0) extended = true;
-    else if (code == 0xE1) { // Pause/Break handing
+    else if (code == 0xE1) {
+      // Pause/Break handing
       // E1 14 77 E1 F0 14 F0 77
       // Eat the next seven bytes
-      int remaining = 7;
-
-      while (remaining) {
-        do {
-          PS2Keyboard::read(&avail, &buffer_overflow);
-        } while (!avail);
-        remaining--;
-      }
-      // This key press/release is completely ignored.
+      eat_bytes(7);
     } else if (code != 0xAA) {
       uint8_t st_scan_code = pgm_read_byte(&st_make_code_map[code]);
       if (extended) st_scan_code = pgm_read_byte(&st_extended_make_code_map[code]);
+#if DEBUG
+      show_key(code, extended, brk);
+      show_st_scan_code(st_scan_code);
+#endif
       IKBD_PressSTKey(st_scan_code, !brk);
-      if (code == 0x58 && !brk) { // caps lock
-        caps_lock_led = !caps_lock_led;
-        PS2Keyboard::set_caps_lock_led(caps_lock_led);
+      if (brk) {
+        uint8_t prev_led = led_state;
+        if (code == 0x58) led_state = led_state ^ 0x4; /* toggle caps lock */
+        if (code == 0x77) led_state = led_state ^ 0x2; /* toggle num lock */
+        if (code == 0x7E) led_state = led_state ^ 0x1; /* toggle scroll lock */
+        if (led_state != prev_led) PS2Keyboard::set_led_state(led_state);
       }
       brk = false;
       extended = false;

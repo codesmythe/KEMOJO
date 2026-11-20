@@ -48,7 +48,7 @@
         "silk_text_thickness": 0.15,
         "silk_text_upright": false,
         "zones": {
-          "min_clearance": 0.508
+          "min_clearance": 0.254
         }
       },
       "diff_pair_dimensions": [
@@ -132,7 +132,7 @@
         "min_track_width": 0.2,
         "min_via_annular_width": 0.1,
         "min_via_diameter": 0.4,
-        "solder_mask_to_copper_clearance": 0.0,
+        "solder_mask_to_copper_clearance": 0.005,
         "use_height_for_length_calcs": true
       },
       "teardrop_options": [
@@ -414,7 +414,7 @@
       "different_unit_net": "error",
       "duplicate_reference": "error",
       "duplicate_sheet_names": "error",
-      "endpoint_off_grid": "ignore",
+      "endpoint_off_grid": "warning",
       "extra_units": "error",
       "global_label_dangling": "warning",
       "hier_label_mismatch": "error",
@@ -857,7 +857,7 @@
       "netlist": "",
       "plot": "KEMOJO_V1B",
       "pos_files": "",
-      "specctra_dsn": "EIFFEL2014.dsn",
+      "specctra_dsn": "KEMOJO.dsn",
       "step": "",
       "svg": "",
       "vrml": ""
@@ -872,9 +872,9 @@
       "field_delimiter": ",",
       "keep_line_breaks": false,
       "keep_tabs": false,
-      "name": "CSV",
+      "name": "---",
       "ref_delimiter": ",",
-      "ref_range_delimiter": "",
+      "ref_range_delimiter": "-",
       "string_delimiter": "\""
     },
     "bom_presets": [],
@@ -882,7 +882,7 @@
       "exclude_dnp": true,
       "fields_ordered": [
         {
-          "group_by": false,
+          "group_by": true,
           "label": "Reference",
           "name": "Reference",
           "show": true
@@ -958,7 +958,7 @@
       "group_symbols": true,
       "name": "",
       "sort_asc": true,
-      "sort_field": "PartVendor01"
+      "sort_field": "Reference"
     },
     "connection_grid_size": 50.0,
     "drawing": {

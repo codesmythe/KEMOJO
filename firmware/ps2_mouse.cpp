@@ -97,5 +97,6 @@ void PS2Mouse::begin(const int clk_pin, const int data_pin)
     g_head = 0;
     g_tail = 0;
     g_buffer_overflow = false;
+    EIFR |= 1 << INTF0; // Clear any pending interrupts.
     attachInterrupt(digitalPinToInterrupt(clk_pin), clk_interrupt, FALLING);
 }

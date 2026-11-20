@@ -35,7 +35,7 @@ static void clk_interrupt()
     prev_ms = now_ms;
     const uint8_t n = bitcount - 1;
     if (n <= 7) {
-        incoming |= (val << n);
+        incoming |= val << n;
     }
     bitcount++;
     if (bitcount == 11) {
@@ -48,6 +48,9 @@ static void clk_interrupt()
         } else {
             g_buffer_overflow = true;
         }
+#if DEBUG
+        ps2_write_debug_byte(PS2_TEST_CLK_PIN, PS2_TEST_DATA_PIN, incoming);
+#endif
         bitcount = 0;
         incoming = 0;
     }
@@ -94,12 +97,13 @@ void PS2Keyboard::begin(const int clk_pin, const int data_pin)
     g_head = 0;
     g_tail = 0;
     g_buffer_overflow = false;
+    EIFR |= 1 << INTF1; // Clear any pending interrupts.
     attachInterrupt(digitalPinToInterrupt(clk_pin), clk_interrupt, FALLING);
 }
 
-void PS2Keyboard::set_caps_lock_led(const bool caps_lock_led)
+void PS2Keyboard::set_led_state(uint8_t led_state)
 {
-#if 0
+    noInterrupts();
     // Send LED change command.
     ps2_write_byte(g_clk_pin, g_data_pin, 0xED);
     delayMicroseconds(100);
@@ -107,10 +111,12 @@ void PS2Keyboard::set_caps_lock_led(const bool caps_lock_led)
     ps2_read_byte(g_clk_pin, g_data_pin);
     delayMicroseconds(100);
     // Send new caps lock state
-    ps2_write_byte(g_clk_pin, g_data_pin, caps_lock_led ? 0x4 : 0);
+    ps2_write_byte(g_clk_pin, g_data_pin, led_state);
     delayMicroseconds(100);
     // Read ack.
     ps2_read_byte(g_clk_pin, g_data_pin);
-    delayMicroseconds(100);
-#endif
+    ps2_pull_high(g_clk_pin);
+    // The keyboard clock is on interrupt 1. Clear any pending interrupts.
+    EIFR |= 1 << INTF1;
+    interrupts();
 }

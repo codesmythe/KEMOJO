@@ -14,7 +14,7 @@ public:
 
     static void begin(int clk_pin, int data_pin);
     static uint8_t read(bool *avail, bool *buffer_overflow);
-    static void set_caps_lock_led(bool caps_lock_led);
+    static void set_led_state(uint8_t led_state);
 };
 
 #endif // PS2_KEYBOARD_H

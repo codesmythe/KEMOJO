@@ -25,7 +25,7 @@ SET(LIBCORE_SOURCES  lib/arduino/core/HardwareSerial.cpp lib/arduino/core/Hardwa
         lib/arduino/core/WString.cpp lib/arduino/core/abi.cpp lib/arduino/core/hooks.c lib/arduino/core/main.cpp
         lib/arduino/core/new.cpp lib/arduino/core/wiring.c lib/arduino/core/wiring_digital.c)
 
-add_executable(ikbd firmware.ino ikbd.c ps2_keyboard.cpp ps2_mouse.cpp ps2.cpp util.cpp ${LIBCORE_SOURCES})
+add_executable(ikbd firmware.ino ikbd.c ps2_keyboard.cpp ps2_mouse.cpp ps2.cpp util.cpp debug.cpp ${LIBCORE_SOURCES})
 
 set(lfuse 0xf7)
 set(hfuse 0xd7)
